@@ -1,0 +1,25 @@
+[project]
+name = "iavd-soc-dashboard"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "Matin Dastanboo",email = "dastanboomatin@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "shap[plots] (==0.51.0)",
+    "pandas (>=2.2.0,<3.0.0)",      # <--- این خط کلیدی است: pandas باید کمتر از 3 باشد
+    "taipy (>=4.1.0,<5.0.0)",
+    "scikit-learn (>=1.5.0,<2.0.0)",
+    "plotly (>=5.20.0,<7.0.0)",
+    "pyarrow (>=15.0.0,<27.0.0)",
+    "joblib (>=1.4.0,<2.0.0)"
+]
+
+[tool.poetry]
+packages = [{include = "iavd_soc_dashboard", from = "src"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

@@ -1,0 +1,5 @@
+*.parquet
+*.joblib
+data/
+__pycache__/
+.venv/
