@@ -25,11 +25,11 @@ The application uses a **Random Forest Classifier** to predict incident severity
 ## 📸 Dashboard Preview
 
 ### Main Dashboard & KPIs
-![Main Dashboard](./images/dashboard.png)
+![Main Dashboard](./images/Dashboard.png)
 *Overview of the incident data table, KPI metrics, and ML explainability panel.*
 
 ### SHAP Explainability Chart
-![SHAP Chart](./images/shap_chart.png)
+![SHAP Chart](./images/plot%20(5).png)
 *Visualizing how different features impact the Random Forest model's prediction for a specific sample.*
 
 ---
