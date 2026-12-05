@@ -8,27 +8,36 @@ import numpy as np
 import threading
 import time
 
-# ==========================================
-# 1. بارگذاری داده‌ها و مدل
-# ==========================================
-print("Loading model and data for the dashboard...")
-model_path = "src/iavd_soc_dashboard/rf_model.joblib"
-shap_data_path = "src/iavd_soc_dashboard/shap_data.joblib"
-data_path = "data/iavd_1000_incidents_raw_target.parquet"
+# ==============================================================================
+# 1. DATA & MODEL LOADING
+# ==============================================================================
+def load_assets():
+    """Loads the trained model, SHAP values, and raw data."""
+    print("Loading model and data for the dashboard...")
+    model_path = "src/iavd_soc_dashboard/rf_model.joblib"
+    shap_data_path = "src/iavd_soc_dashboard/shap_data.joblib"
+    data_path = "data/iavd_1000_incidents_raw_target.parquet"
 
-model = joblib.load(model_path)
-X_test, shap_values = joblib.load(shap_data_path)
-df_raw = pd.read_parquet(data_path)
+    try:
+        model = joblib.load(model_path)
+        X_test, shap_values = joblib.load(shap_data_path)
+        df_raw = pd.read_parquet(data_path)
+        return model, X_test, shap_values, df_raw
+    except FileNotFoundError as e:
+        print(f"Error loading files: {e}")
+        raise
 
-# ==========================================
-# 2. آماده‌سازی داده‌ها و شاخص‌های KPI
-# ==========================================
+model, X_test, shap_values, df_raw = load_assets()
+
+# ==============================================================================
+# 2. DATA PREPARATION & KPIs
+# ==============================================================================
 df_display = df_raw.head(100).copy()
 cols_to_show = ['EntityId', 'Дата', 'Вердикт', 'Критичность', 'Источник инцидента']
 cols_to_show = [col for col in cols_to_show if col in df_display.columns]
 df_display = df_display[cols_to_show].fillna("").astype(str)
 
-# شاخص‌های کلیدی (KPI) - مقادیر به صورت داینامیک یا استاتیک برای نمایش
+# Define dynamic KPIs
 kpi_total_incidents = len(df_raw)
 kpi_model_accuracy = "91.0%" 
 kpi_features = len(X_test.columns)
@@ -37,36 +46,37 @@ kpi_avg_confidence = "95.2%"
 test_indices = [str(i) for i in range(len(X_test))]
 selected_index = "0"
 
-# ==========================================
-# 3. توابع ساخت نمودارها (Plotly)
-# ==========================================
+# ==============================================================================
+# 3. PLOTLY CHART GENERATION
+# ==============================================================================
 
-# --- نمودار روند زمانی (Calendar) ---
-def create_trend_chart():
-    df_trend = df_raw.copy()
+def generate_trend_chart(df):
+    """Generates a smooth spline chart for incident trends with unified hover."""
+    df_trend = df.copy()
     df_trend['Дата'] = pd.to_datetime(df_trend['Дата'], errors='coerce')
+    
     trend_df = df_trend['Дата'].dt.date.value_counts().reset_index()
     trend_df.columns = ['Date', 'Incident Count']
     trend_df = trend_df.sort_values(by='Date')
 
     fig = go.Figure(go.Scatter(
-        x=trend_df['Date'], y=trend_df['Incident Count'],
+        x=trend_df['Date'], 
+        y=trend_df['Incident Count'],
         mode='lines+markers', 
         name='Incidents',
-        line=dict(color='#00ffcc', width=3, shape='spline'), # خط نئونی سبز و منحنی
-        marker=dict(size=7, color='#ffffff', line=dict(width=2, color='#00ffcc'))
+        line=dict(color='#00e5ff', width=3, shape='spline'), # Neon Cyan Spline
+        marker=dict(size=8, color='#0f172a', line=dict(width=2, color='#00e5ff'))
     ))
     
-    # استایل تم تاریک و حذف خطوط اضافی
     fig.update_layout(
-        title=dict(text="📅 Incident Trend Over Time", font=dict(color='#e2e8f0')),
-        xaxis_title="Date", 
-        yaxis_title="Incidents",
+        title=dict(text="📅 Threat Activity Trend", font=dict(color='#e2e8f0', size=16)),
+        xaxis_title="Timeline", 
+        yaxis_title="Incident Volume",
         paper_bgcolor='rgba(0,0,0,0)', 
         plot_bgcolor='rgba(0,0,0,0)',
         font=dict(color='#a0aec0', size=12),
-        margin=dict(l=40, r=20, t=50, b=40),
-        height=300,
+        margin=dict(l=40, r=20, t=60, b=40),
+        height=350,
         hovermode="x unified",
         xaxis=dict(showgrid=False, zeroline=False),
         yaxis=dict(showgrid=True, gridcolor='rgba(255,255,255,0.05)', zeroline=False)
@@ -74,8 +84,8 @@ def create_trend_chart():
     fig.update_traces(hovertemplate="<b>Date:</b> %{x}<br><b>Incidents:</b> %{y}<extra></extra>")
     return fig
 
-# --- نمودار SHAP (توضیح‌پذیری) ---
-def create_shap_chart(idx):
+def generate_shap_chart(idx, model, X_test, shap_values):
+    """Generates a neon-styled horizontal bar chart for SHAP explainability."""
     sample = X_test.iloc[[idx]]
     pred = model.predict(sample)[0]
     prob = model.predict_proba(sample)[0]
@@ -94,22 +104,21 @@ def create_shap_chart(idx):
     shap_df["Abs SHAP"] = shap_df["SHAP Value"].abs()
     shap_df = shap_df.sort_values(by="Abs SHAP", ascending=True).tail(10)
     
-    # رنگ‌های نئونی: قرمز برای تاثیر مثبت، آبی برای تاثیر منفی
     colors = ['#ff3366' if val > 0 else '#00e5ff' for val in shap_df["SHAP Value"]]
     
     fig = go.Figure(go.Bar(
         x=shap_df["SHAP Value"],
         y=shap_df["Feature"],
         orientation='h',
-        marker=dict(color=colors, line=dict(width=1, color='rgba(255,255,255,0.2)'))
+        marker=dict(color=colors, line=dict(width=1, color='rgba(255,255,255,0.1)'))
     ))
     
     fig.update_layout(
-        title=dict(text=f"🎯 Feature Impact (Sample {idx})", font=dict(color='#e2e8f0')),
+        title=dict(text=f"🎯 Feature Impact Analysis (Sample {idx})", font=dict(color='#e2e8f0', size=16)),
         xaxis_title="SHAP Value (Impact on Model Output)",
         yaxis_title="",
-        margin=dict(l=150, r=20, t=50, b=40),
-        height=400,
+        margin=dict(l=150, r=20, t=60, b=40),
+        height=450,
         paper_bgcolor='rgba(0,0,0,0)',
         plot_bgcolor='rgba(0,0,0,0)',
         font=dict(color='#a0aec0', size=12),
@@ -119,63 +128,67 @@ def create_shap_chart(idx):
     fig.update_traces(hovertemplate="<b>%{y}</b><br>Impact: %{x:.3f}<extra></extra>")
     
     confidence = max(prob) * 100
-    text = f"Predicted Class: {pred} | Confidence: {confidence:.1f}%"
-    return fig, text
+    pred_text = f"Class {pred} | Confidence: {confidence:.1f}%"
+    return fig, pred_text
 
-# ==========================================
-# 4. مقداردهی اولیه
-# ==========================================
-trend_fig = create_trend_chart()
-shap_fig, prediction_text = create_shap_chart(0)
+# ==============================================================================
+# 4. INITIALIZATION & STATE MANAGEMENT
+# ==============================================================================
+trend_fig = generate_trend_chart(df_raw)
+shap_fig, prediction_text = generate_shap_chart(0, model, X_test, shap_values)
 
 def update_dashboard(state):
     idx = int(state.selected_index)
-    fig, text = create_shap_chart(idx)
-    state.shap_fig = fig
-    state.prediction_text = text
+    new_fig, new_text = generate_shap_chart(idx, model, X_test, shap_values)
+    state.shap_fig = new_fig
+    state.prediction_text = new_text
 
-# ==========================================
-# 5. رابط کاربری Taipy (UI)
-# ==========================================
+# ==============================================================================
+# 5. TAIPY UI LAYOUT
+# ==============================================================================
+# استایل‌های کارت‌ها به صورت Inline (بدون تگ style)
+card_style_base = "background: linear-gradient(145deg, #1e293b, #0f172a); border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 20px 0 rgba(0,0,0,0.5);"
+title_style = "color: #94a3b8; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;"
+value_style = "color: #f8fafc; font-size: 2rem; font-weight: 800; margin-top: 0.5rem;"
+
 with tgb.Page() as page:
-    # هدر داشبورد
-    tgb.text("🛡️ SOC Incident Analysis Dashboard", class_name="h1")
-    tgb.text("Interactive threat intelligence and ML explainability.", class_name="subtitle")
     
-    # --- بخش 1: کارت‌های KPI ---
-    # استفاده از layout 4 ستونه و استایل‌دهی سفارشی برای ظاهر سایبری
-    with tgb.layout("1 1 1 1", gap="1rem", class_name="kpi-row", style="margin-bottom: 2rem;"):
+    # Header
+    tgb.text("🛡️ SOC Incident Analysis Dashboard", class_name="h1", style="color: #f8fafc; font-weight: 800;")
+    tgb.text("Enterprise Threat Intelligence & Explainable AI (XAI)", style="color: #64748b; font-size: 1.1rem; margin-bottom: 2rem;")
+    
+    # --- KPI Cards Row ---
+    with tgb.layout("1 1 1 1", gap="1.5rem", style="margin-bottom: 2rem;"):
         
-        with tgb.part(style="background: linear-gradient(135deg, #1e293b, #0f172a); border-left: 4px solid #00e5ff; padding: 1rem; border-radius: 8px;"):
-            tgb.text("TOTAL INCIDENTS", style="color: #a0aec0; font-size: 0.8rem; letter-spacing: 1px;")
-            tgb.text("{kpi_total_incidents}", style="color: #ffffff; font-size: 1.8rem; font-weight: bold;")
+        with tgb.part(style=f"{card_style_base} border-left: 4px solid #00e5ff;"):
+            tgb.text("Total Incidents", style=title_style)
+            tgb.text("{kpi_total_incidents}", style=value_style)
             
-        with tgb.part(style="background: linear-gradient(135deg, #1e293b, #0f172a); border-left: 4px solid #00ffcc; padding: 1rem; border-radius: 8px;"):
-            tgb.text("MODEL ACCURACY", style="color: #a0aec0; font-size: 0.8rem; letter-spacing: 1px;")
-            tgb.text("{kpi_model_accuracy}", style="color: #00ffcc; font-size: 1.8rem; font-weight: bold;")
+        with tgb.part(style=f"{card_style_base} border-left: 4px solid #00ffcc;"):
+            tgb.text("Model Accuracy", style=title_style)
+            tgb.text("{kpi_model_accuracy}", style=f"{value_style} color: #00ffcc;")
             
-        with tgb.part(style="background: linear-gradient(135deg, #1e293b, #0f172a); border-left: 4px solid #ff3366; padding: 1rem; border-radius: 8px;"):
-            tgb.text("ACTIVE FEATURES", style="color: #a0aec0; font-size: 0.8rem; letter-spacing: 1px;")
-            tgb.text("{kpi_features}", style="color: #ffffff; font-size: 1.8rem; font-weight: bold;")
+        with tgb.part(style=f"{card_style_base} border-left: 4px solid #ff3366;"):
+            tgb.text("Active Features", style=title_style)
+            tgb.text("{kpi_features}", style=value_style)
             
-        with tgb.part(style="background: linear-gradient(135deg, #1e293b, #0f172a); border-left: 4px solid #8b5cf6; padding: 1rem; border-radius: 8px;"):
-            tgb.text("AVG CONFIDENCE", style="color: #a0aec0; font-size: 0.8rem; letter-spacing: 1px;")
-            tgb.text("{kpi_avg_confidence}", style="color: #ffffff; font-size: 1.8rem; font-weight: bold;")
+        with tgb.part(style=f"{card_style_base} border-left: 4px solid #8b5cf6;"):
+            tgb.text("Avg Confidence", style=title_style)
+            tgb.text("{kpi_avg_confidence}", style=value_style)
 
-    # --- بخش 2: جدول و مدل ---
+    # --- Main Content Row ---
     with tgb.layout("1 1", gap="2rem"):
         
-        # سمت چپ: جدول داده‌ها با قابلیت جستجو
+        # Left: Data Table
         with tgb.part():
-            tgb.text("📊 Incident Data Overview", class_name="h3")
-            # filter=True به Taipy می‌گوید که فیلترهای جستجو را روی هدر ستون‌ها فعال کند
-            tgb.table(data="{df_display}", page_size=10, height="500px", filter=True)
+            tgb.text("📊 Incident Data Overview", style="color: #e2e8f0; margin-bottom: 1rem;")
+            tgb.table(data="{df_display}", page_size=10, height="500px", filter=True, width="100%")
             
-        # سمت راست: مدل و SHAP
+        # Right: SHAP Analytics
         with tgb.part():
-            tgb.text("🤖 ML Explainability (SHAP)", class_name="h3")
+            tgb.text("🤖 ML Explainability (SHAP)", style="color: #e2e8f0; margin-bottom: 1rem;")
             
-            with tgb.layout("1 1"):
+            with tgb.layout("1 1", gap="1rem"):
                 tgb.selector(
                     value="{selected_index}",
                     lov="{test_indices}",
@@ -184,26 +197,25 @@ with tgb.Page() as page:
                     dropdown=True,
                     width="100%"
                 )
-                # باکس نمایش پیش‌بینی
-                with tgb.part(style="background-color: rgba(0, 229, 255, 0.1); border: 1px solid #00e5ff; padding: 10px; border-radius: 8px; text-align: center; margin-top: 20px;"):
-                    tgb.text("{prediction_text}", style="margin: 0; color: #00e5ff; font-weight: bold;")
+                with tgb.part(style="display: flex; align-items: center;"):
+                    # باکس نمایش پیش‌بینی با استایل نئونی
+                    with tgb.part(style="background: rgba(0, 229, 255, 0.1); border: 1px solid #00e5ff; padding: 12px; border-radius: 8px; text-align: center; width: 100%; box-shadow: 0 0 15px rgba(0, 229, 255, 0.2);"):
+                        tgb.text("{prediction_text}", style="margin: 0; color: #00e5ff; font-weight: 700; font-size: 1.1rem;")
             
-            # نمایش نمودار SHAP با پارامتر figure برای جلوگیری از هشدار
-            tgb.chart(figure="{shap_fig}")
+            tgb.chart(figure="{shap_fig}", style="margin-top: 1rem;")
 
-    # --- بخش 3: نمودار تقویم در پایین ---
+    # --- Bottom Row: Trend Chart ---
     with tgb.part(style="margin-top: 2rem;"):
         tgb.chart(figure="{trend_fig}")
 
-# ==========================================
-# 6. اجرا
-# ==========================================
+# ==============================================================================
+# 6. EXECUTION
+# ==============================================================================
 def open_chrome():
     time.sleep(1.5)
     os.system("start chrome http://127.0.0.1:5000")
 
 if __name__ == "__main__":
     threading.Timer(1.5, open_chrome).start()
-    
     gui = Gui(page=page)
     gui.run(title="IAVD SOC Dashboard", dark_mode=True, port=5000, use_reloader=False, run_browser=False)
