@@ -1,0 +1,19 @@
+[project]
+name = "assignment-2"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "Matin Dastanboo",email = "dastanboomatin@gmail.com"}
+]
+requires-python = ">=3.11,<3.13"  # <--- فقط این خط را تغییر دهید
+dependencies = [
+    "pandas (<3.0.0)",
+    "pyarrow (<19.0)",
+    "taipy (>=4.1.1,<5.0.0)",
+    "scikit-learn (>=1.9.1,<2.0.0)",
+    "plotly (>=7.2.0,<8.0.0)"
+]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
