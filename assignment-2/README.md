@@ -27,7 +27,7 @@ Based on the evaluation dataset, the model exhibits:
 *   **Inference Log:** A searchable, filterable data table showing individual predictions alongside risk levels.
 
 ## 📸 Dashboard Preview
-![Inference Dashboard](./images/dashboard2.png)
+![Inference Dashboard](./images/dashboard.png)
 *Evaluation dashboard showing KPIs, Confusion Matrix, Confidence Distribution, and the Inference Log.*
 
 ---
