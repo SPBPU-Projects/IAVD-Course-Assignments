@@ -61,6 +61,7 @@ The application uses a **Random Forest Classifier** to predict incident severity
 
 
 📂 Project Structure  
+ ```text
 assignment-1/
 ├── data/                  # Parquet datasets (Ignored by Git)
 ├── images/                # Screenshots for README
