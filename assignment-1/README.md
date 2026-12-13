@@ -1,44 +1,51 @@
 <div align="center">
   <h1>🛡️ IAVD SOC Incident Analysis Dashboard</h1>
-  <p><strong>Enterprise Threat Intelligence & Explainable AI (XAI)</strong></p>
+  <p><strong>Interactive Business Intelligence (BI) Dashboard for SOC Incidents</strong></p>
 
   ![Python](https://img.shields.io/badge/Python-3.11-blue?style=for-the-badge&logo=python)
   ![Taipy](https://img.shields.io/badge/Taipy-4.x-FF4B4B?style=for-the-badge)
-  ![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-1.5-F7931E?style=for-the-badge&logo=scikit-learn)
-  ![SHAP](https://img.shields.io/badge/SHAP-Explainable_AI-00e5ff?style=for-the-badge)
+  ![Plotly](https://img.shields.io/badge/Plotly-Data_Visualization-3F4F75?style=for-the-badge&logo=plotly)
+  ![Pandas](https://img.shields.io/badge/Pandas-Data_Processing-150458?style=for-the-badge&logo=pandas)
 </div>
 
 ---
 
 ## 📖 Project Overview
-This project is a portfolio-grade, interactive SOC (Security Operations Center) Dashboard built for the **Intelligent Data Analysis and Visualization** university course. It reads large-scale Parquet datasets, processes cyber threat incidents, and visualizes both raw data and Machine Learning model predictions.
+This project is the first assignment for the **Intelligent Data Analysis and Visualization** course. It implements a fully interactive, enterprise-grade BI Dashboard to analyze 240,000+ SOC (Security Operations Center) incident cards.
 
-The application uses a **Random Forest Classifier** to predict incident severity/verdicts and leverages **SHAP (SHapley Additive exPlanations)** to provide full transparency into *why* the model made a specific decision.
+The dashboard answers **5 practical questions** essential for SOC management, using dynamic KPIs, interactive filtering, and Plotly visualizations. It features a modern dark-mode UI with responsive KPI cards and a searchable incident queue.
 
-## ✨ Key Features
-* **Cyberpunk/SOC UI:** Deep navy backgrounds with glassmorphism KPI cards and neon accents.
-* **Explainable AI (XAI):** Interactive SHAP bar charts showing feature impacts for any selected incident.
-* **Interactive Data Table:** Searchable and filterable table of raw incidents.
-* **Calendar Trend Analysis:** Smooth spline charts showing incident volume over time.
-* **State Management:** Seamless dropdown selection updating charts in real-time without page reloads.
+## 📊 Key Analytical Questions (Q1 - Q5)
+1. **Card Flow Dynamics:** Weekly volume of incidents, split into True Positives (TP), False Positives (FP), and Others.
+2. **Noisy Rules:** Top-10 correlation rules generating the most False Positives (noise).
+3. **Risk by Incident Type:** Which incident types carry the highest risk (Critical + High severity).
+4. **Handling Times:** Median and P90 time-to-take and resolution time by criticality (using a log scale for long tails).
+5. **SLA Breach vs. Volume:** How SLA violation rates correlate with spikes in incident volume over time.
+
+## ✨ Features
+* **Dynamic KPIs:** Total Cards, Open Queue, Critical Cards, SLA Violation Rate, and Median Take Time (all computed dynamically based on active filters).
+* **Interactive Filters:** Filter by Date range, Verdict, and Criticality with Apply/Reset buttons.
+* **Responsive Charts:** Fully interactive Plotly charts with unified hover tooltips and dark-mode styling.
+* **Incident Queue:** A searchable, paginated data table. Clicking a row opens a detailed dialog.
+* **Data Cleaning:** Automated handling of missing values and extreme time outliers (e.g., excluding >30 days for time-to-take).
+* **Empty States:** Graceful handling when filters return zero results.
 
 ## 📸 Dashboard Preview
 
 ### Main Dashboard & KPIs
-![Main Dashboard](./images/Dashboard.png)
-*Overview of the incident data table, KPI metrics, and ML explainability panel.*
+![Main Dashboard](./images/Screenshot%202026-12-14%20010116.png)
+*Overview of KPI metrics, Card Flow Dynamics (Q1), and Noisy Rules (Q2).*
 
-### SHAP Explainability Chart
-![SHAP Chart](./images/plot%20(5).png)
-*Visualizing how different features impact the Random Forest model's prediction for a specific sample.*
+### Risk & Handling Times
+![Risk and Times](./images/Screenshot%202026-12-14%20010144.png)
+*Risk by Incident Type (Q3) and Handling Times on a log scale (Q4).*
 
 ---
 
 ## 🛠️ Tech Stack
 * **Framework:** Taipy GUI Builder (`tgb`)
-* **ML & Data:** Scikit-Learn, Pandas, NumPy, PyArrow
-* **Explainability:** SHAP
-* **Visualization:** Plotly (Dark Mode, Neon Styling)
+* **Data Processing:** Pandas, PyArrow
+* **Visualization:** Plotly (Dark Mode)
 * **Dependency Management:** Poetry
 
 ## 🚀 Installation & Usage
@@ -57,7 +64,7 @@ The application uses a **Random Forest Classifier** to predict incident severity
 
 4. **Run the Dashboard:**
    ```bash
-   poetry run python src/iavd_soc_dashboard/main.py
+   poetry run python app.py
 
 
 📂 Project Structure  
@@ -66,10 +73,10 @@ assignment-1/
 ├── data/                  # Parquet datasets (Ignored by Git)
 ├── images/                # Screenshots for README
 ├── src/
-│   └── iavd_soc_dashboard/
-│       ├── main.py        # Taipy Dashboard Application
-│       ├── ml_model.py    # Random Forest Training & SHAP generation
-│       ├── rf_model.joblib
-│       └── shap_data.joblib
-├── pyproject.toml         # Poetry dependencies
+│   ├── data/              # Data loading and cleaning (loader.py)
+│   ├── analytics/         # Metrics and Plotly chart generation (metrics.py, charts.py)
+│   └── ui/                # Taipy pages and callbacks (pages.py, callbacks.py)
+├── app.py                 # Main entry point
+├── config.py              # Configuration and column names
+├── styles.css             # Custom CSS (Dark/Light mode)
 └── README.md
