@@ -1,0 +1,87 @@
+:root, .dark {
+    --bg-color: #0f172a;
+    --text-color: #e2e8f0;
+    --card-bg: #1e293b;
+    --border-color: #334155;
+    --accent-color: #00e5ff;
+    --muted-text: #94a3b8;
+}
+
+.light {
+    --bg-color: #f8fafc;
+    --text-color: #0f172a;
+    --card-bg: #ffffff;
+    --border-color: #e2e8f0;
+    --accent-color: #0973ff;
+    --muted-text: #64748b;
+}
+
+body {
+    background-color: var(--bg-color) !important;
+    color: var(--text-color) !important;
+    font-family: 'Inter', sans-serif;
+}
+
+.filter-panel {
+    background-color: var(--card-bg) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.kpi-card {
+    background-color: var(--card-bg) !important;
+    border: 1px solid var(--border-color) !important;
+    border-top: 4px solid var(--accent-color) !important;
+    border-radius: 8px !important;
+    padding: 1rem !important;
+    text-align: center !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+}
+
+.kpi-title {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    color: var(--muted-text) !important;
+    font-weight: 600;
+}
+
+.kpi-value {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--accent-color) !important;
+    margin-top: 0.5rem;
+}
+
+.why-text {
+    font-size: 0.85rem;
+    font-style: italic;
+    color: var(--muted-text) !important;
+    margin-top: 0.5rem;
+}
+
+.conclusion-text {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-color) !important;
+    margin-bottom: 2rem;
+    padding-left: 10px;
+    border-left: 3px solid var(--accent-color);
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--muted-text) !important;
+}
+
+.dialog-content {
+    background-color: var(--card-bg) !important;
+    color: var(--text-color) !important;
+    padding: 1rem;
+    border-radius: 8px;
+}
