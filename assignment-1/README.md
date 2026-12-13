@@ -33,11 +33,11 @@ The dashboard answers **5 practical questions** essential for SOC management, us
 ## 📸 Dashboard Preview
 
 ### Main Dashboard & KPIs
-![Main Dashboard](./images/Screenshot%202026-12-14%20010116.png)
+![Main Dashboard](./images/Screenshot%202026-12-14%20010144.png)
 *Overview of KPI metrics, Card Flow Dynamics (Q1), and Noisy Rules (Q2).*
 
 ### Risk & Handling Times
-![Risk and Times](./images/Screenshot%202026-12-14%20010144.png)
+![Risk and Times](./images/Screenshot%202026-12-14%20010208.png)
 *Risk by Incident Type (Q3) and Handling Times on a log scale (Q4).*
 
 ---
